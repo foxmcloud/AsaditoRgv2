@@ -7,13 +7,17 @@
 
 ## Confirmación de correo antes de publicar esta versión
 
+Para enviar códigos desde Gmail seguí la [guía de Google Apps Script](../google-apps-script/README.md). Cuando configurás Google, tiene prioridad sobre Resend para el registro.
+
+### Alternativa con Resend
+
 En **Environment** del servicio web agregá `RESEND_API_KEY` (clave de envío de Resend) y `ASADITO_MAIL_FROM` (dirección de un dominio verificado en Resend). Guardá y redesplegá. No pongas claves en Git ni en el frontend. Si ya tenés la versión anterior desplegada, configurá estas variables antes de cambiar de rama en el servicio existente. Conservá la base actual.
 
 Sin credenciales no se permiten nuevos registros públicos. Siguen funcionando las cuentas existentes, el administrador y la creación de operadores. El remitente de prueba `onboarding@resend.dev` solo permite enviar al correo de tu cuenta de Resend. Si ya usás esa dirección como administrador, necesitás un dominio verificado para probar el registro con otra dirección.
 
 En **Ingresar → Creá tu cuenta**, pedí un código. En el mismo navegador, ingresá los 8 dígitos y elegí una contraseña de al menos 10 caracteres. El código dura 10 minutos y admite cinco intentos. Podés pedir otro después de un minuto. La cuenta se crea al verificar el código. La sesión y los límites de envío se mantienen en memoria en la instancia, por lo que tras un reinicio hay que solicitar otro código.
 
-Los avisos de presupuestos quedan desactivados por defecto. Si también los querés, agregá `ASADITO_AVISOS_PRESUPUESTOS=true`.
+Los avisos de presupuestos quedan desactivados por defecto. Para activarlos, configurá Resend y agregá `ASADITO_AVISOS_PRESUPUESTOS=true`.
 
 ## Locales y sucursales
 

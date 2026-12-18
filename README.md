@@ -5,6 +5,7 @@ Comparador de precios de cortes de asado de locales de Río Grande. Permite arma
 ## Publicar en Render
 
 Seguí la [guía de despliegue, confirmación de correo, sucursales y fotos](docs/RENDER.md).
+Para enviar códigos de registro desde Gmail, seguí la [configuración de Google Apps Script](google-apps-script/README.md).
 
 ## Desarrollo local
 

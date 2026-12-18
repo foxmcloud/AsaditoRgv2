@@ -22,15 +22,21 @@ public class CorreoRegistro {
     private final ObjectMapper json;
     private final String token;
     private final String remitente;
+    private final CorreoGoogle google;
 
     public CorreoRegistro(ObjectMapper json, @Value("${RESEND_API_KEY:}") String token,
-                          @Value("${ASADITO_MAIL_FROM:}") String remitente) {
+                          @Value("${ASADITO_MAIL_FROM:}") String remitente, CorreoGoogle google) {
+        this.google = google;
         this.json = json;
         this.token = token;
         this.remitente = remitente;
     }
 
     public void enviar(String email, String codigo) {
+        if (google.seleccionado()) {
+            google.enviar(email, codigo);
+            return;
+        }
         if (token.isBlank() || remitente.isBlank())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "El registro está pausado porque falta configurar el correo.");
