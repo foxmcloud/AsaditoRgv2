@@ -1,0 +1,31 @@
+databases:
+  - name: asadito-db
+    plan: free
+    databaseName: asadito
+    ipAllowList: []
+
+services:
+  - type: web
+    name: asadito-rg
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: DB_HOST
+        fromDatabase:
+          name: asadito-db
+          property: host
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: asadito-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: asadito-db
+          property: password
+      - key: ASADITO_ADMIN_EMAIL
+        sync: false
+      - key: ASADITO_ADMIN_PASSWORD
+        sync: false

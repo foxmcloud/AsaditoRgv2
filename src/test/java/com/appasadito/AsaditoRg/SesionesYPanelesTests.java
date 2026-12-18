@@ -36,6 +36,9 @@ class SesionesYPanelesTests {
         corte = productos.save(new Productos("Asado de prueba"));
         local = locales.save(new Locales("Local de prueba", "Calle 123", "-53.7", "-67.7"));
     }
+    @Test void renderPuedeConsultarLaBaseSinSesion() throws Exception {
+        mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(content().string("OK"));
+    }
     @Test void mantieneLosDtoOriginalesYCopiaElPrecio() throws Exception {
         Precios precio = new Precios(25000); precio.setLocal(local); precio.setProducto(corte); precios.saveAndFlush(precio);
         mvc.perform(get("/api/precios")).andExpect(status().isOk()).andExpect(jsonPath("$[0].precio").value(25000))

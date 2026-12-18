@@ -49,6 +49,16 @@
         <label>Ordenar esta página<select id="orden" disabled><option value="reciente">Más recientes</option><option value="antiguo">Más antiguos</option><option value="menor">Menor importe</option><option value="mayor">Mayor importe</option></select></label>
         <button id="actualizar" class="button secondary" disabled>Actualizar</button>
       </div>
+      <section id="estadisticas" hidden aria-labelledby="stats-title">
+        <h2 id="stats-title">Mis estadísticas</h2>
+        <p class="muted">Importes estimados en pesos de los presupuestos visibles en esta página.</p>
+        <dl class="budget-stats">
+          <div><dt>Promedio</dt><dd id="promedio"></dd></div>
+          <div><dt>Menor importe</dt><dd id="minimo"></dd></div>
+          <div><dt>Mayor importe</dt><dd id="maximo"></dd></div>
+          <div><dt>Comercios distintos</dt><dd id="comercios"></dd></div>
+        </dl>
+      </section>
       <div class="history-results-heading"><h2>Tu historial</h2><p id="conteo" class="muted" role="status" aria-live="polite">Comprobando tu sesión…</p></div>
       <section id="listado" class="history-grid" aria-label="Presupuestos guardados" aria-busy="true"></section>
       <nav id="paginacion" class="history-pagination" aria-label="Páginas del historial" hidden><button id="anterior" class="button secondary small">Anterior</button><span id="pagina"></span><button id="siguiente" class="button secondary small">Siguiente</button></nav>

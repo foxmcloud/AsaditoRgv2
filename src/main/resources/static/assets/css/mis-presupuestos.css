@@ -51,3 +51,10 @@ dialog.history-dialog { max-width: 730px; max-height: 90dvh; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .history-skeleton { animation: none; } }
 /* El toast vive dentro del diálogo para permanecer sobre el backdrop nativo. */
 .history-dialog #notice { position: sticky; top: auto; right: auto; bottom: 0; width: 100%; max-height: none; margin-top: 16px; }
+
+#estadisticas { margin-block: 32px; }
+#estadisticas h2 { margin-bottom: 6px; }
+.budget-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+.budget-stats div { background: var(--light-green); color: var(--green); padding: 20px; border-radius: 16px; }
+.budget-stats dt { font-size: 14px; }
+.budget-stats dd { margin: 8px 0 0; font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }

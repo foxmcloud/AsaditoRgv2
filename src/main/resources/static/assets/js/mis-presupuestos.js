@@ -1,5 +1,5 @@
 import { $, money, date, escape, api, session, openAuth, onSessionChange, initSession } from "./session.js";
-import { listadoGuardado, adaptarPresupuestoGuardado } from "./presupuesto-guardado.js";
+import { estadisticas, listadoGuardado, adaptarPresupuestoGuardado } from "./presupuesto-guardado.js";
 import { prepararVerificacion, obtenerVerificacion, resultadoHTML, notificarVerificacion } from "./verificaciones-ui.js";
 
 const PRESUPUESTOS_URL = "/api/presupuestos";
@@ -34,6 +34,14 @@ function renderizar() {
   const filtro = $("buscar").value.trim().toLocaleLowerCase("es-AR");
   const orden = $("orden").value;
   const filas = state.filas.filter(p => `${p.id} ${p.localNombre}`.toLocaleLowerCase("es-AR").includes(filtro));
+  const resumen = estadisticas(filas);
+  $("estadisticas").hidden = !resumen;
+  if (resumen) {
+    $("promedio").textContent = money(resumen.promedio);
+    $("minimo").textContent = money(resumen.minimo);
+    $("maximo").textContent = money(resumen.maximo);
+    $("comercios").textContent = resumen.locales;
+  }
   filas.sort((a, b) => {
     if (orden === "menor") return a.total - b.total || a.id - b.id;
     if (orden === "mayor") return b.total - a.total || b.id - a.id;
@@ -60,6 +68,7 @@ function renderizar() {
 async function cargar(pagina = 0) {
   if (!state.usuario) return;
   const consulta = ++state.consulta, revision = state.revision;
+  $("estadisticas").hidden = true;
   $("actualizar").disabled = $("buscar").disabled = $("orden").disabled = true;
   $("anterior").disabled = $("siguiente").disabled = true;
   $("listado").setAttribute("aria-busy", "true");
@@ -78,6 +87,7 @@ async function cargar(pagina = 0) {
   } catch (error) {
     if (revision !== state.revision || consulta !== state.consulta) return;
     state.filas = [];
+    $("estadisticas").hidden = true;
     $("conteo").textContent = "El historial no está disponible";
     $("paginacion").hidden = true;
     mensaje("No pudimos consultar tus presupuestos", "Podés volver a intentarlo en unos instantes.", '<button class="button secondary" data-action="reintentar">Reintentar</button>');
@@ -171,6 +181,7 @@ function sesionActualizada() {
   state.presupuestoDetalle = null;
   formularioVerificacion.cerrar();
   state.filas = [];
+  $("estadisticas").hidden = true;
   if ($("detalle-dialogo").open) $("detalle-dialogo").close();
   $("paginacion").hidden = true;
   $("listado").setAttribute("aria-busy", "false");

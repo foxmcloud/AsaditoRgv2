@@ -16,7 +16,7 @@ public class WebAuthorization {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeRequests()
-            .antMatchers("/", "/index.html", "/gestion.html", "/assets/**", "/error", "/api/login", "/api/logout", "/api/auth/**").permitAll()
+            .antMatchers("/health", "/", "/index.html", "/gestion.html", "/assets/**", "/error", "/api/login", "/api/logout", "/api/auth/**").permitAll()
             .antMatchers(HttpMethod.GET, "/api/productos", "/api/locales", "/api/precios", "/api/precios/ultimos").permitAll()
             .antMatchers(HttpMethod.GET, "/api/admin/operadores", "/api/admin/movimientos").hasAuthority("ADMIN")
             .antMatchers(HttpMethod.POST, "/api/admin/operadores", "/api/admin/productos", "/api/admin/locales").hasAuthority("ADMIN")

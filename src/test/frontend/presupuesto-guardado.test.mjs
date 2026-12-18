@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adaptarPresupuestoGuardado, fechaGuardada, listadoGuardado } from "../../main/resources/static/assets/js/presupuesto-guardado.js";
+import { estadisticas, adaptarPresupuestoGuardado, fechaGuardada, listadoGuardado } from "../../main/resources/static/assets/js/presupuesto-guardado.js";
 const presupuesto = {
   id: 41, fecha: "2026-11-13T01:30:00Z", localNombre: "Local histórico", localDireccion: "Calle 123", moneda: "ARS", total: "17777.77",
   detalles: [{ id: 99, corteNombre: "Vacío", cantidad: "1.5", precioKg: "12000", subtotal: "17777.77" }],
@@ -39,4 +39,9 @@ test("rechaza datos incompletos sin inventar precios o fechas", () => {
   assert.throws(() => adaptarPresupuestoGuardado({ ...presupuesto, fecha: null }));
   assert.throws(() => adaptarPresupuestoGuardado({ ...presupuesto, moneda: "USD" }));
   assert.throws(() => adaptarPresupuestoGuardado({ ...presupuesto, detalles: [{ ...presupuesto.detalles[0], precioKg: null }] }));
+});
+test("estadísticas de importes visibles y comercios sin duplicados", () => {
+  assert.equal(estadisticas([]), null);
+  const filas = [{total: 10, localNombre: "A"}, {total: 12, localNombre: "A"}, {total: 14, localNombre: "B"}];
+  assert.deepEqual(estadisticas(filas), {promedio: 12, minimo: 10, maximo: 14, locales: 2});
 });

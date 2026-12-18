@@ -66,3 +66,16 @@ export function adaptarPresupuestoGuardado(datos, ahora = new Date().toISOString
     }),
   };
 }
+
+export function estadisticas(filas) {
+  if (!filas.length) return null;
+  let suma = 0, minimo = Infinity, maximo = -Infinity;
+  const locales = new Set();
+  for (const { total, localNombre } of filas) {
+    suma += total;
+    minimo = Math.min(minimo, total);
+    maximo = Math.max(maximo, total);
+    locales.add(localNombre);
+  }
+  return { promedio: suma / filas.length, minimo, maximo, locales: locales.size };
+}

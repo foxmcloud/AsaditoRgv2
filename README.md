@@ -2,6 +2,10 @@
 
 Comparador de precios de cortes de asado de locales de Río Grande. Permite armar una lista en kilos, comparar el total por comercio, generar un presupuesto PDF y compartir su resumen por WhatsApp.
 
+## Publicar en Render
+
+Seguí la [guía de despliegue, correo y estadísticas](docs/RENDER.md).
+
 ## Desarrollo local
 
 Requisitos: JDK completo 17 recomendado (código compatible con Java 11), PostgreSQL y acceso a Maven Central/Gradle para instalar dependencias. No se necesita Node para servir el frontend: HTML, CSS y JavaScript se sirven desde Spring Boot, sin CDN.

@@ -5,6 +5,8 @@ import com.appasadito.AsaditoRg.dtos.PresupuestosDTO;
 import com.appasadito.AsaditoRg.modelos.*;
 import com.appasadito.AsaditoRg.repositorios.*;
 import com.appasadito.AsaditoRg.services.MovimientosService;
+import com.appasadito.AsaditoRg.services.PresupuestoCreado;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -33,6 +35,8 @@ public class PresupuestoController {
     private PresupuestosRepository presupuestosRepository;
     @Autowired
     private MovimientosService movimientosService;
+    @Autowired
+    private ApplicationEventPublisher eventos;
 
 
 
@@ -170,6 +174,7 @@ public class PresupuestoController {
         movimientosService.registrar(usuario, "PRESUPUESTO_CREADO", "Presupuesto", presupuestoguardado.getId(),
                 "Presupuesto creado por " + usuario.getEmail() );
 
+        eventos.publishEvent(new PresupuestoCreado(presupuestoguardado.getId(), usuario.getEmail(), local.getNombre(), total));
         return Map.of(
                 "id", presupuestoguardado.getId(),
                 "total", total,
