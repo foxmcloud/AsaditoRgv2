@@ -29,6 +29,7 @@ export function cabeceraGuardada(datos) {
   const moneda = String(datos.moneda || "ARS").toUpperCase();
   if (moneda !== "ARS") throw new Error("Este reporte admite presupuestos en pesos argentinos (ARS).");
   return {
+    localId: datos.localId,
     id, moneda, fecha: fechaGuardada(datos.fecha), total: importe(datos.total, "total"),
     localNombre: String(datos.localNombre ?? datos.localnombre ?? datos.local?.nombre ?? "Comercio"),
     localDireccion: String(datos.localDireccion ?? datos.localdireccion ?? datos.local?.direccion ?? ""),
@@ -71,11 +72,11 @@ export function estadisticas(filas) {
   if (!filas.length) return null;
   let suma = 0, minimo = Infinity, maximo = -Infinity;
   const locales = new Set();
-  for (const { total, localNombre } of filas) {
+  for (const { total, localNombre, localId } of filas) {
     suma += total;
     minimo = Math.min(minimo, total);
     maximo = Math.max(maximo, total);
-    locales.add(localNombre);
+    locales.add(localId ?? localNombre);
   }
   return { promedio: suma / filas.length, minimo, maximo, locales: locales.size };
 }

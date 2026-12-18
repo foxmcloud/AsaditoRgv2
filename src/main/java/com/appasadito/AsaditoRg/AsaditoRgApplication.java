@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 public class AsaditoRgApplication {
     @Autowired
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    @Autowired private com.appasadito.AsaditoRg.services.SucursalesService sucursales;
 
 
 	public static void main(String[] args) {
@@ -72,6 +73,7 @@ public class AsaditoRgApplication {
 					localrepository.save(localobj);
 				}
 			}
+            sucursales.migrar();
             crearCuentaInicial(usuarios, "ADMIN");
             crearCuentaInicial(usuarios, "OPERADOR");
 

@@ -1,3 +1,4 @@
+import { foto } from "./fotos.js";
 import { ultimosPrecios, calcularPresupuesto } from "./presupuesto.js";
 import {
   $,
@@ -37,7 +38,7 @@ async function load() {
   $("mobile-cut").disabled = true;
   try {
     const [products, stores, prices] = await Promise.all(
-      ["productos", "locales", "precios"].map((p) => api(`/api/${p}`)),
+      ["productos", "sucursales", "precios"].map((p) => api(`/api/${p}`)),
     );
     Object.assign(state, {
       products,
@@ -73,7 +74,7 @@ function renderComparison() {
   );
   const stores = state.latest;
   $("data-count").textContent =
-    `${state.stores.length} locales · ${state.products.length} cortes`;
+    `${state.stores.length} sucursales · ${state.products.length} cortes`;
   if (!stores.length) {
     $("comparison").innerHTML =
       '<div class="empty"><strong>Todavía no hay precios publicados.</strong>Los locales y cortes ya están disponibles. Un operador debe cargar los precios para comenzar a comparar.</div>';
@@ -85,13 +86,13 @@ function renderComparison() {
     return;
   }
   $("comparison").innerHTML =
-    `<table><caption class="fine-print">Precios por kilo en ARS · Deslizá para ver todos los locales</caption><thead><tr><th scope="col">Corte / kg</th>${stores.map((s) => `<th scope="col">${escape(s.localNombre)}</th>`).join("")}</tr></thead><tbody>${products
+    `<table><caption class="fine-print">Precios por kilo en ARS · Deslizá para ver las sucursales</caption><thead><tr><th scope="col">Corte / kg</th>${stores.map((s) => `<th scope="col">${escape(s.localNombre)}<small>${escape(s.direccion)}</small></th>`).join("")}</tr></thead><tbody>${products
       .map((p) => {
         const values = stores.flatMap((s) =>
           s.productos.filter((i) => i.id === p.id).map((i) => Number(i.precio)),
         );
         const minimum = values.length ? Math.min(...values) : null;
-        return `<tr><th scope="row">${escape(p.nombre)}</th>${stores
+        return `<tr><th scope="row">${foto(p)}${escape(p.nombre)}</th>${stores
           .map((s) => {
             const price = s.productos.find((i) => i.id === p.id);
             return price
@@ -118,10 +119,11 @@ function renderMobileComparison() {
   );
   $("mobile-cut-title").textContent =
     product?.nombre || "Elegí un corte para empezar";
+  if (product) $("mobile-cut-title").insertAdjacentHTML("afterbegin", foto(product));
   $("mobile-result-count").textContent = "";
   if (!product) {
     $("mobile-results").innerHTML =
-      `<div class="mobile-empty"><span aria-hidden="true">↕</span><strong>${state.products.length ? "Encontrá dónde conviene" : "Todavía no hay cortes cargados"}</strong><p>${state.products.length ? "Seleccioná un corte para comparar los precios publicados por cada local." : "Cuando se publique el catálogo, vas a poder comparar acá."}</p></div>`;
+      `<div class="mobile-empty"><span aria-hidden="true">↕</span><strong>${state.products.length ? "Encontrá dónde conviene" : "Todavía no hay cortes cargados"}</strong><p>${state.products.length ? "Seleccioná un corte para comparar los precios publicados por cada sucursal." : "Cuando se publique el catálogo, vas a poder comparar acá."}</p></div>`;
     return;
   }
   const offers = state.latest
@@ -140,7 +142,7 @@ function renderMobileComparison() {
         a.store.localId - b.store.localId,
     );
   $("mobile-result-count").textContent =
-    `${offers.length} ${offers.length === 1 ? "local con precio" : "locales con precio"} · Menor a mayor`;
+    `${offers.length} ${offers.length === 1 ? "sucursal con precio" : "sucursales con precio"} · Menor a mayor`;
   if (!offers.length) {
     $("mobile-results").innerHTML =
       '<div class="mobile-empty"><strong>No hay precios publicados para este corte.</strong><p>Probá con otro corte o actualizá más tarde.</p></div>';
@@ -158,7 +160,7 @@ function renderBasket() {
     ? state.products
         .map(
           (p) =>
-            `<div class="basket-row"><label for="kg-${p.id}">${escape(p.nombre)}</label><div class="quantity"><button type="button" class="quantity-step" data-step="-0.5" data-product="${p.id}" aria-label="Restar 0,5 kg de ${escape(p.nombre)}" ${!(state.quantities[p.id] > 0) ? "disabled" : ""}>−</button><input type="number" id="kg-${p.id}" data-product="${p.id}" min="0" max="1000" step="0.5" inputmode="decimal" value="${state.quantities[p.id] || 0}" aria-label="Kilos de ${escape(p.nombre)}"><span>kg</span><button type="button" class="quantity-step" data-step="0.5" data-product="${p.id}" aria-label="Sumar 0,5 kg de ${escape(p.nombre)}" ${state.quantities[p.id] >= 1000 ? "disabled" : ""}>+</button></div></div>`,
+            `<div class="basket-row"><label for="kg-${p.id}">${foto(p)}${escape(p.nombre)}</label><div class="quantity"><button type="button" class="quantity-step" data-step="-0.5" data-product="${p.id}" aria-label="Restar 0,5 kg de ${escape(p.nombre)}" ${!(state.quantities[p.id] > 0) ? "disabled" : ""}>−</button><input type="number" id="kg-${p.id}" data-product="${p.id}" min="0" max="1000" step="0.5" inputmode="decimal" value="${state.quantities[p.id] || 0}" aria-label="Kilos de ${escape(p.nombre)}"><span>kg</span><button type="button" class="quantity-step" data-step="0.5" data-product="${p.id}" aria-label="Sumar 0,5 kg de ${escape(p.nombre)}" ${state.quantities[p.id] >= 1000 ? "disabled" : ""}>+</button></div></div>`,
         )
         .join("")
     : '<p class="empty">No hay cortes disponibles.</p>';
@@ -229,14 +231,14 @@ async function calculate() {
   } finally {
     state.busy = false;
     $("calculate").disabled = false;
-    $("calculate").textContent = "Calcular y comparar locales";
+    $("calculate").textContent = "Calcular y comparar sucursales";
   }
 }
 function renderStores() {
   $("store-results").innerHTML = state.quotes
     .map(
       (r, index) =>
-        `<button class="store-option ${state.selected?.localId === r.store.id ? "selected" : ""}" data-store="${r.store.id}" ${r.incomplete ? "disabled" : ""} aria-pressed="${state.selected?.localId === r.store.id}"><span>${escape(r.store.nombre)}<small>${r.incomplete ? "Faltan precios para tu lista" : index === 0 ? "Menor total para tu lista completa" : escape(r.store.direccion)}</small></span><strong>${r.quote ? money(r.quote.total) : "Sin total"}</strong></button>`,
+        `<button class="store-option ${state.selected?.localId === r.store.id ? "selected" : ""}" data-store="${r.store.id}" ${r.incomplete ? "disabled" : ""} aria-pressed="${state.selected?.localId === r.store.id}"><span>${escape(r.store.nombre)}<small>${escape(r.store.direccion)}${r.incomplete ? " · Faltan precios" : index === 0 ? " · Menor total" : ""}</small></span><strong>${r.quote ? money(r.quote.total) : "Sin total"}</strong></button>`,
     )
     .join("");
 }
@@ -290,7 +292,7 @@ $("download-pdf").onclick = async () => {
 
     const form = new URLSearchParams();
 
-    form.set("localId", presupuesto.localId);
+    form.set("sucursalId", presupuesto.localId);
 
 // Ajustar "items" según la estructura real de state.selected
     presupuesto.items.forEach(item => {

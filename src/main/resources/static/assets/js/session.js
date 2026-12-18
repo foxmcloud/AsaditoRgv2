@@ -154,16 +154,28 @@ export function openAuth() {
   renderAuth();
   $("auth-dialog").showModal();
 }
+const emailRegistro = $("auth-form").elements.email;
+$("auth-error").insertAdjacentHTML("beforebegin", `
+  <div id="confirmacion" hidden>
+    <label>Código de 8 dígitos<input name="codigo" id="codigo" inputmode="numeric"
+      pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required disabled></label>
+    <button type="button" class="text-button" id="reenviar">Reenviar código</button>
+    <button type="button" class="text-button" id="cambiar-email">Cambiar correo</button>
+  </div>`);
 function renderAuth() {
+  emailRegistro.readOnly = false;
+  $("confirmacion").hidden = $("codigo").disabled = true;
+  $("codigo").value = "";
+  $("auth-password").closest("label").hidden = $("auth-password").disabled = session.register;
   $("auth-title").textContent = session.register
     ? "Creá tu cuenta"
     : "Ingresá a tu cuenta";
   $("auth-description").textContent = session.register
-    ? "Usá una contraseña de al menos 10 caracteres (máximo 72 bytes)."
+    ? "Te enviaremos un código para confirmar tu correo."
     : $("panel-access")
       ? "Usá tu cuenta de operador o administrador."
       : "Descargá tu presupuesto y llevalo a la juntada.";
-  $("auth-submit").textContent = session.register ? "Crear cuenta" : "Ingresar";
+  $("auth-submit").textContent = session.register ? "Enviar código" : "Ingresar";
   $("auth-toggle").textContent = session.register
     ? "Ya tengo cuenta. Ingresar"
     : "¿Primera vez? Creá tu cuenta";
@@ -173,8 +185,31 @@ function renderAuth() {
   $("auth-password").minLength = session.register ? 10 : 1;
   $("auth-error").textContent = "";
 }
+async function pedirCodigo() {
+  $("reenviar").disabled = $("auth-submit").disabled = $("auth-toggle").disabled = true;
+  $("auth-error").textContent = "";
+  emailRegistro.readOnly = true;
+  try {
+    await api("/api/auth/codigo", {method: "POST", body: new URLSearchParams({email: emailRegistro.value})});
+    $("auth-title").textContent = "Confirmá tu correo";
+    $("auth-description").textContent = "El código vence en 10 minutos. Revisá también el spam y elegí una clave de al menos 10 caracteres.";
+    $("confirmacion").hidden = $("codigo").disabled = false;
+    $("auth-password").closest("label").hidden = $("auth-password").disabled = false;
+    $("auth-submit").textContent = "Confirmar y crear cuenta";
+    $("codigo").value = "";
+    $("codigo").focus();
+  } catch (error) {
+    emailRegistro.readOnly = !$("codigo").disabled;
+    $("auth-error").textContent = error.message;
+  } finally {
+    $("reenviar").disabled = $("auth-submit").disabled = $("auth-toggle").disabled = false;
+  }
+}
+$("reenviar").onclick = pedirCodigo;
+$("cambiar-email").onclick = renderAuth;
 $("auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (session.register && $("codigo").disabled) return pedirCodigo();
   $("auth-submit").disabled = true;
   const values = Object.fromEntries(new FormData(event.target));
   try {
@@ -187,7 +222,7 @@ $("auth-form").addEventListener("submit", async (event) => {
       renderAuth();
       $("auth-form").reset();
       $("auth-description").textContent =
-        "Cuenta creada. Ingresá con tu email y contraseña.";
+        "Correo confirmado. Ingresá con tu email y contraseña.";
     } else {
       await api("/api/login", {
         method: "POST",

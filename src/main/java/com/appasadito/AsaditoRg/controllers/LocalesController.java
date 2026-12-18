@@ -26,6 +26,7 @@ public class LocalesController {
 
     @Autowired
     private LocalesRepository localesrepository;
+    @Autowired private com.appasadito.AsaditoRg.services.SucursalesService sucursales;
     @Autowired
     private MovimientosService movimientosService;
     @Autowired
@@ -46,6 +47,7 @@ public class LocalesController {
         validar(nombre, direccion, latitud, longitud);
         Locales local = new Locales(nombre.trim(), direccion.trim(), String.valueOf(latitud), String.valueOf(longitud));
         Locales localguardado = localesrepository.save(local);
+        sucursales.principal(localguardado);
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
 
         movimientosService.registrar(usuario, "LOCAL_CREADO", "Locales", localguardado.getId(),
@@ -64,6 +66,7 @@ public class LocalesController {
         local.setCoordenada_x(String.valueOf(latitud));
         local.setCoordenada_y(String.valueOf(longitud));
         Locales localguardado = localesrepository.save(local);
+        sucursales.principal(localguardado);
 
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
 

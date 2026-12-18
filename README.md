@@ -4,7 +4,7 @@ Comparador de precios de cortes de asado de locales de Río Grande. Permite arma
 
 ## Publicar en Render
 
-Seguí la [guía de despliegue, correo y estadísticas](docs/RENDER.md).
+Seguí la [guía de despliegue, confirmación de correo, sucursales y fotos](docs/RENDER.md).
 
 ## Desarrollo local
 
@@ -42,9 +42,9 @@ Las pruebas usan H2 aislada en modo PostgreSQL y no modifican la base de desarro
 
 La guía principal es [Java original y sesiones](docs/CAMBIOS_JAVA_Y_SESIONES.md), también en [PDF](docs/CAMBIOS_JAVA_Y_SESIONES.pdf). Enumera todos los archivos Java conservados o agregados, compara el inicio de sesión con ModificaClient.pdf y propone ejercicios para explicarlo. La [guía de desarrollo](docs/GUIA_DESARROLLO.md) mantiene una referencia breve a los criterios de la materia.
 
-Para programar las siguientes funciones a mano, consultá la [guía de ampliaciones del backend en PDF](docs/GUIA_AMPLIACIONES_BACKEND.pdf) o su [versión editable](docs/GUIA_AMPLIACIONES_BACKEND.md). Es la propuesta de implementación manual original. El proyecto ahora incorpora movimientos, presupuestos guardados y verificaciones; la confirmación de email y el chatbot siguen como ampliaciones futuras.
+Para programar las siguientes funciones a mano, consultá la [guía de ampliaciones del backend en PDF](docs/GUIA_AMPLIACIONES_BACKEND.pdf) o su [versión editable](docs/GUIA_AMPLIACIONES_BACKEND.md). Es la propuesta de implementación manual original. El proyecto ahora incorpora movimientos, presupuestos guardados, verificaciones de compra y confirmación del correo al registrarse. El chatbot queda como ampliación futura.
 
-Comparar y calcular es público. El botón de descarga solicita sesión; el PDF se genera en el navegador como presupuesto orientativo. Al descargar desde la calculadora se guarda el presupuesto mediante el backend. ADMIN agrega, modifica y da de baja cortes y locales. OPERADOR solo publica precios nuevos; no edita ni elimina registros. Los precios publicados se conservan como historial. WhatsApp recibe el resumen de texto mediante `wa.me`; el PDF se adjunta manualmente o se comparte desde el menú del dispositivo si soporta Web Share de archivos. La aplicación no manda mensajes automáticamente.
+Comparar y calcular es público. El botón de descarga solicita sesión; el PDF se genera en el navegador como presupuesto orientativo. Al descargar desde la calculadora se guarda el presupuesto mediante el backend. ADMIN agrega, modifica y da de baja cortes, locales y sucursales. OPERADOR solo publica precios nuevos por sucursal; no edita ni elimina registros. Los precios publicados se conservan como historial. WhatsApp recibe el resumen de texto mediante `wa.me`; el PDF se adjunta manualmente o se comparte desde el menú del dispositivo si soporta Web Share de archivos. La aplicación envía por correo el código de registro.
 
 ## Paneles por rol
 

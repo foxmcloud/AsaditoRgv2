@@ -26,7 +26,7 @@ public class PresupuestoController {
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
-    private LocalesRepository localesRepository;
+    private com.appasadito.AsaditoRg.services.SucursalesService sucursales;
     @Autowired
     private ProductosRepository productosRepository;
     @Autowired
@@ -97,12 +97,12 @@ public class PresupuestoController {
     @PostMapping("/presupuestos")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public Map<String, Object> guardar(@RequestParam int localId, @RequestParam List<Integer> productosId,
+    public Map<String, Object> guardar(@RequestParam(required=false) Integer localId, @RequestParam(required=false) Integer sucursalId, @RequestParam List<Integer> productosId,
                                        @RequestParam List<Double> cantidades, Authentication authentication) {
 
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
-        Locales local = localesRepository.findById(localId).orElseThrow();
-
+        com.appasadito.AsaditoRg.modelos.Sucursal sucursal = sucursales.resolver(sucursalId, localId);
+        Locales local = sucursal.getLocal();
         Double subtotal;
         Double total = 0.0;
 
@@ -139,15 +139,16 @@ public class PresupuestoController {
         Presupuestos presupuestonuevo = new Presupuestos();
         presupuestonuevo.setUsuario(usuario);
         presupuestonuevo.setLocal(local);
-        presupuestonuevo.setLocalnombre(local.getNombre());
-        presupuestonuevo.setLocalDireccion(local.getDireccion());
+        presupuestonuevo.setSucursal(sucursal);
+        presupuestonuevo.setLocalnombre(sucursal.getNombre());
+        presupuestonuevo.setLocalDireccion(sucursal.getDireccion());
 
 
         for (int i = 0; i < cantidades.size(); i++) {
             Productos producto = productosRepository.findById(productosId.get(i))
                     .filter(Productos::isActivo)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto inexistente o dado de baja"));
-            Precios precio = preciosRepository.findFirstByLocal_IdAndProducto_IdAndActivoTrueAndFechaLessThanEqualOrderByFechaDescIdDesc(localId, producto.getId(), LocalDate.now());
+            Precios precio = preciosRepository.findFirstBySucursal_IdAndProducto_IdAndActivoTrueAndFechaLessThanEqualOrderByFechaDescIdDesc(sucursal.getId(), producto.getId(), LocalDate.now());
             if(precio == null){
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No existe precio para el producto");
             }
@@ -174,7 +175,7 @@ public class PresupuestoController {
         movimientosService.registrar(usuario, "PRESUPUESTO_CREADO", "Presupuesto", presupuestoguardado.getId(),
                 "Presupuesto creado por " + usuario.getEmail() );
 
-        eventos.publishEvent(new PresupuestoCreado(presupuestoguardado.getId(), usuario.getEmail(), local.getNombre(), total));
+        eventos.publishEvent(new PresupuestoCreado(presupuestoguardado.getId(), usuario.getEmail(), sucursal.getNombre(), total));
         return Map.of(
                 "id", presupuestoguardado.getId(),
                 "total", total,

@@ -1,3 +1,4 @@
+import { foto } from "./fotos.js";
 import {
   $,
   money,
@@ -10,7 +11,7 @@ import {
   onSessionChange,
   initSession,
 } from "./session.js";
-const state = { products: [], stores: [], prices: [], operators: [] };
+const state = { products: [], stores: [], branches: [], prices: [], operators: [] };
 const sections = {
   operadores: {
     title: "Operadores",
@@ -41,11 +42,19 @@ const sections = {
     guidance:
       "Usá nombres claros y evitá duplicados. Los precios se cargan por separado en el apartado Precios.",
   },
+  sucursales: {
+    title: "Sucursales",
+    singular: "sucursal",
+    action: "Agregar sucursal",
+    description: "Cada dirección tiene sus propios precios. La sede principal se edita desde Locales.",
+    search: "Buscar por negocio, barrio o dirección…",
+    guidance: "Elegí el negocio y escribí un nombre corto para esta sede, por ejemplo Centro.",
+  },
   locales: {
     title: "Locales",
     singular: "local",
     action: "Agregar local",
-    description: "Mantené los datos de los comercios y sus ubicaciones.",
+    description: "Administrá los negocios y su domicilio principal. La baja del negocio oculta todas sus sucursales.",
     search: "Buscar por nombre o dirección…",
     guidance:
       "Verificá la dirección y las coordenadas antes de guardar. El local quedará disponible para publicar precios.",
@@ -57,7 +66,7 @@ let activeKind = Object.hasOwn(sections, location.hash.slice(1))
 const canCreate = (kind) =>
   kind === "precios" ? session.user.operador : session.user.admin;
 const canEdit = (kind) =>
-  session.user.admin && ["productos", "locales"].includes(kind);
+  session.user.admin && ["productos", "locales", "sucursales"].includes(kind);
 const canDelete = canEdit;
 let loadRevision = 0;
 async function load() {
@@ -66,8 +75,8 @@ async function load() {
   $("refresh-panel").disabled = true;
   $("admin-list").setAttribute("aria-busy", "true");
   try {
-    const [products, stores, prices, operators] = await Promise.all([
-      ...["productos", "locales", "precios"].map((p) => api(`/api/${p}`)),
+    const [products, stores, branches, prices, operators] = await Promise.all([
+      ...["productos", "locales", "sucursales", "precios"].map((p) => api(`/api/${p}`)),
       session.user.admin ? api("/api/admin/operadores") : Promise.resolve([]),
     ]);
     if (
@@ -75,17 +84,17 @@ async function load() {
       !(session.user.operador || session.user.admin)
     )
       return;
-    Object.assign(state, { products, stores, prices, operators });
+    Object.assign(state, { products, stores, branches, prices, operators });
     const selected = $("store-filter").value;
     $("store-filter").innerHTML =
-      '<option value="">Todos los locales</option>' +
-      stores
+      '<option value="">Todas las sucursales</option>' +
+      branches
         .map(
           (store) =>
             `<option value="${store.id}">${escape(store.nombre)}</option>`,
         )
         .join("");
-    $("store-filter").value = stores.some(
+    $("store-filter").value = branches.some(
       (store) => String(store.id) === selected,
     )
       ? selected
@@ -133,7 +142,7 @@ function renderManagementSession() {
   if (!staff)
     Object.assign(state, {
       products: [],
-      stores: [],
+      stores: [], branches: [],
       prices: [],
       operators: [],
     });
@@ -144,6 +153,7 @@ function renderManagementSession() {
 let editing = null,
   deleting = null;
 function adminRows() {
+  if (activeKind === "sucursales") return state.branches;
   if (activeKind === "operadores") return state.operators;
   return state[
     activeKind === "productos"
@@ -161,7 +171,7 @@ function renderAdmin() {
   }
   $("management-summary").innerHTML = [
     ["Cortes activos", state.products.length],
-    ["Locales activos", state.stores.length],
+    ["Sucursales activas", state.branches.length],
     ["Precios publicados", state.prices.length],
   ]
     .map(
@@ -188,7 +198,7 @@ function renderAdmin() {
   $("admin-new").textContent = section.action + " +";
   $("admin-new").disabled =
     activeKind === "precios" &&
-    (!state.products.length || !state.stores.length);
+    (!state.products.length || !state.branches.length);
   if ($("admin-new").disabled && session.user.operador)
     $("catalog-guidance").textContent =
       "Para publicar precios, el administrador debe cargar al menos un corte y un local.";
@@ -201,11 +211,11 @@ function renderAdmin() {
       activeKind === "operadores"
         ? r.email
         : activeKind === "precios"
-          ? `${r.producto.nombre} ${r.local.nombre}`
+          ? `${r.producto.nombre} ${(r.sucursal ?? r.local).nombre}`
           : `${r.nombre} ${r.direccion || ""}`;
     return (
       text.toLocaleLowerCase("es").includes(search) &&
-      (activeKind !== "precios" || !store || String(r.local.id) === store)
+      (activeKind !== "precios" || !store || String((r.sucursal ?? r.local).id) === store)
     );
   });
   $("result-count").textContent =
@@ -215,21 +225,21 @@ function renderAdmin() {
     activeKind === "operadores"
       ? ["Email", "Rol"]
       : activeKind === "precios"
-        ? ["Corte", "Local", "Precio / kg", "Fecha"]
-        : activeKind === "locales"
-          ? ["Local", "Dirección", "Coordenadas"]
+        ? ["Corte", "Sucursal", "Precio / kg", "Fecha"]
+        : ["locales", "sucursales"].includes(activeKind)
+          ? [activeKind === "sucursales" ? "Sucursal" : "Local", "Dirección", "Coordenadas"]
           : ["Corte", "Referencia"];
   const hasActions = canEdit(activeKind) || canDelete(activeKind);
-  const actions = (r) =>
+  const actions = (r) => r.principal ? '<a href="#locales">Editar en Locales</a>' :
     `<div class="admin-actions">${canEdit(activeKind) ? `<button class="button secondary small" data-edit="${r.id}" aria-label="Editar ${escape(r.nombre || r.producto.nombre)}">Editar</button>` : ""}${canDelete(activeKind) ? `<button class="text-button" data-delete="${r.id}" aria-label="Dar de baja ${escape(r.nombre || r.producto.nombre)}">Dar de baja</button>` : ""}</div>`;
   const cells = (r) =>
     activeKind === "operadores"
       ? `<th scope="row">${escape(r.email)}</th><td><span class="operator-role">OPERADOR</span></td>`
       : activeKind === "precios"
-        ? `<th scope="row">${escape(r.producto.nombre)}</th><td>${escape(r.local.nombre)}</td><td class="price-cell">${money(r.precio)}</td><td>${date(r.fecha)}</td>`
-        : activeKind === "locales"
+        ? `<th scope="row">${escape(r.producto.nombre)}</th><td>${escape((r.sucursal ?? r.local).nombre)}</td><td class="price-cell">${money(r.precio)}</td><td>${date(r.fecha)}</td>`
+        : ["locales", "sucursales"].includes(activeKind)
           ? `<th scope="row">${escape(r.nombre)}</th><td>${escape(r.direccion)}</td><td class="muted">${escape(r.coordenada_x)}, ${escape(r.coordenada_y)}</td>`
-          : `<th scope="row">${escape(r.nombre)}</th><td class="muted">Corte #${r.id} · Precio por kilo</td>`;
+          : `<th scope="row">${foto(r)}${escape(r.nombre)}</th><td class="muted">Corte #${r.id} · Precio por kilo</td>`;
   $("admin-list").innerHTML = rows.length
     ? `<table><caption class="sr-only">Registros de ${section.title}</caption><thead><tr>${headers.map((h) => `<th scope="col">${h}</th>`).join("")}${hasActions ? '<th scope="col">Acciones</th>' : ""}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r)}${hasActions ? `<td>${actions(r)}</td>` : ""}</tr>`).join("")}</tbody></table>`
     : `<div class="empty"><strong>${adminRows().length ? "No encontramos coincidencias." : "Todavía no hay registros en este apartado."}</strong>${adminRows().length ? "Probá con otra búsqueda o limpiá los filtros." : session.user.operador ? "Usá el botón de arriba para cargar la primera información." : "Cuando el operador cargue información, aparecerá acá."}</div>`;
@@ -262,7 +272,7 @@ function edit(id = null) {
   const record = id === null ? {} : adminRows().find((r) => r.id === id);
   editing = { kind, id };
   $("edit-title").textContent =
-    (id === null ? "Nuevo " : "Editar ") + sections[kind].singular;
+    (id === null ? (kind === "sucursales" ? "Nueva " : "Nuevo ") : "Editar ") + sections[kind].singular;
   $("edit-help").textContent = sections[kind].guidance;
   $("admin-error").textContent = "";
   let html;
@@ -293,7 +303,7 @@ function edit(id = null) {
     const select = (name, label, values, selected) =>
       `<label>${label}<select name="${name}" required><option value="">Seleccioná…</option>${values.map((v) => `<option value="${v.id}" ${selected === v.id ? "selected" : ""}>${escape(v.nombre)}</option>`).join("")}</select></label>`;
     html =
-      select("localId", "Local", state.stores, record.local?.id) +
+      select("sucursalId", "Sucursal", state.branches, record.sucursal?.id) +
       select("productoId", "Corte", state.products, record.producto?.id) +
       field(
         "precio",
@@ -318,7 +328,15 @@ function edit(id = null) {
       );
   } else {
     html = field("nombre", "Nombre", "text", record.nombre, 'maxlength="120"');
-    if (kind === "locales")
+    if (kind === "productos")
+      html += `<label>Foto personalizada (opcional)<input type="url" name="fotoUrl" placeholder="https://…" maxlength="1024" value="${escape(record.fotoUrl || "")}"></label>`;
+    if (kind === "sucursales") {
+      html = `<label>Negocio<select name="localId" required ${id ? "disabled" : ""}>
+        <option value="">Seleccioná un local…</option>
+        ${state.stores.map(l => `<option value="${l.id}" ${record.localId === l.id ? "selected" : ""}>${escape(l.nombre)}</option>`).join("")}
+        </select></label>` + field("etiqueta", "Sucursal o barrio", "text", record.etiqueta, 'maxlength="60"');
+    }
+    if (kind === "locales" || kind === "sucursales")
       html +=
         field(
           "direccion",

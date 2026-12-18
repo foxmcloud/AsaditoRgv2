@@ -42,9 +42,11 @@ public class ProductosController {
     @PostMapping("/admin/productos")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public ProductosDTO agregar(@RequestParam String nombre, Authentication authentication) {
+    public ProductosDTO agregar(@RequestParam String nombre, @RequestParam(required=false) String fotoUrl, Authentication authentication) {
         validarNombre(nombre);
-        Productos productoguardado = productosrepository.save(new Productos(nombre.trim()));
+        Productos producto = new Productos(nombre.trim());
+        asignarFoto(producto, fotoUrl);
+        Productos productoguardado = productosrepository.save(producto);
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
         movimientosService.registrar(usuario, "PRODUCTO_CREADO", "Productos", productoguardado.getId(),
                 "Usuario "+ usuario.getEmail() +" crea Producto " + productoguardado.getNombre() );
@@ -54,10 +56,11 @@ public class ProductosController {
 
     @PutMapping("/admin/productos/{id}")
     @Transactional
-    public ProductosDTO modificar(@PathVariable int id, @RequestParam String nombre, Authentication authentication) {
+    public ProductosDTO modificar(@PathVariable int id, @RequestParam String nombre, @RequestParam(required=false) String fotoUrl, Authentication authentication) {
         validarNombre(nombre);
         Productos producto = buscar(id);
         producto.setNombre(nombre.trim());
+        asignarFoto(producto, fotoUrl);
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
         Productos productoModificado = productosrepository.save(producto);
         movimientosService.registrar(usuario, "PRODUCTO_MODIFICADO", "Productos", productoModificado.getId(),
@@ -80,6 +83,18 @@ public class ProductosController {
     private Productos buscar(int id) {
         return productosrepository.findById(id).filter(Productos::isActivo)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Corte inexistente o dado de baja"));
+    }
+    private void asignarFoto(Productos producto, String url) {
+        if (url == null) return;
+        if (url.isBlank()) { producto.setFotoUrl(null); return; }
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            if (url.length() > 1024 || !url.startsWith("https://") || uri.getHost() == null || uri.getUserInfo() != null)
+                throw new IllegalArgumentException();
+            producto.setFotoUrl(url);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá una URL HTTPS válida para la foto");
+        }
     }
     private void validarNombre(String nombre) {
         if (nombre.trim().isEmpty() || nombre.length() > 120)

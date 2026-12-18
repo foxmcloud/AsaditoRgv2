@@ -22,6 +22,12 @@ public class Presupuestos {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "local_id")
     private Locales local;
+    @ManyToOne
+    @JoinColumn(name = "sucursal_id")
+    private Sucursal sucursal;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Sucursal getSucursal() { return sucursal; }
+    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
 
     private LocalDateTime fecha = LocalDateTime.now();
     private String localnombre;

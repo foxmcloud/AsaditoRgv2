@@ -43,3 +43,11 @@ test("rechaza cantidades inválidas y listas incompletas", () => {
   assert.throws(() => calcularPresupuesto(locales[0], null, [{ productoId: 1, cantidad: 1 }]));
   assert.throws(() => calcularPresupuesto(locales[0], publicados, []));
 });
+
+test("dos sucursales de un negocio no comparten precios", () => {
+  const precios = locales.map(l => ({
+    ...fila(l.id, 42, l.id * 100, "2026-05-01"), sucursal: { id: l.id },
+  }));
+  const ultimos = ultimosPrecios(precios, productos, locales);
+  assert.deepEqual(ultimos.map(l => [l.direccion, l.productos[0].precio]), [["A", 100], ["B", 200]]);
+});

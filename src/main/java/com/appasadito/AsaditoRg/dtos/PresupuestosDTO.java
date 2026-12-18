@@ -10,6 +10,8 @@ public class PresupuestosDTO {
 
     private int id;
     private LocalDateTime fecha;
+    private Integer localId;
+    public Integer getLocalId() { return localId; }
     private String localnombre;
     private String localDireccion;
     private String moneda;
@@ -17,6 +19,7 @@ public class PresupuestosDTO {
 
     public PresupuestosDTO(Presupuestos presupuestos){
         this.id = presupuestos.getId();
+        this.localId = presupuestos.getLocal() == null ? null : presupuestos.getLocal().getId();
         this.fecha = presupuestos.getFecha();
         this.localnombre = presupuestos.getLocalnombre();
         this.localDireccion = presupuestos.getLocalDireccion();

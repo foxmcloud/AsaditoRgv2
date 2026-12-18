@@ -45,3 +45,10 @@ test("estadísticas de importes visibles y comercios sin duplicados", () => {
   const filas = [{total: 10, localNombre: "A"}, {total: 12, localNombre: "A"}, {total: 14, localNombre: "B"}];
   assert.deepEqual(estadisticas(filas), {promedio: 12, minimo: 10, maximo: 14, locales: 2});
 });
+test("las sucursales del mismo local cuentan como un negocio", () => {
+  const { filas } = listadoGuardado([
+    { ...presupuesto, localId: 4, localNombre: "Trelew · Centro" },
+    { ...presupuesto, localId: 4, localNombre: "Trelew · Principal" },
+  ]);
+  assert.equal(estadisticas(filas).locales, 1);
+});

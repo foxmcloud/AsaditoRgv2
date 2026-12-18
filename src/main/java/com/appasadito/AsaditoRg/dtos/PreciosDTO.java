@@ -15,6 +15,8 @@ public class PreciosDTO {
     private LocalDate fecha;
     private float precio;
     private Locales local;
+    private com.appasadito.AsaditoRg.modelos.Sucursal sucursal;
+    public com.appasadito.AsaditoRg.modelos.Sucursal getSucursal() { return sucursal; }
     private Productos producto;
 
     public PreciosDTO(){}
@@ -24,6 +26,7 @@ public class PreciosDTO {
         this.fecha = precio.getFecha();
         this.precio = precio.getPrecio();
         this.local = precio.getLocal();
+        this.sucursal = precio.getSucursal();
         this.producto = precio.getProducto();
     }
 

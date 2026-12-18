@@ -15,6 +15,10 @@ public class Productos {
     @GenericGenerator(name = "native", strategy = "native")
     private int id;
     private String nombre;
+    @javax.persistence.Column(length = 1024)
+    private String fotoUrl;
+    public String getFotoUrl() { return fotoUrl; }
+    public void setFotoUrl(String fotoUrl) { this.fotoUrl = fotoUrl; }
 
     @OneToMany(mappedBy = "producto", fetch = FetchType.EAGER)
     Set<Precios> precios = new HashSet<>();

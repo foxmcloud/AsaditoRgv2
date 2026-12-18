@@ -15,6 +15,11 @@ import org.springframework.test.web.servlet.*;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
+import com.appasadito.AsaditoRg.services.*;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -102,9 +107,66 @@ class SesionesYPanelesTests {
             .param("localId", "" + local.getId()).param("productoId", "" + corte.getId()).param("precio", valor).param("fecha", LocalDate.now().toString())).andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/registro").with(csrf()).param("email", "mal").param("password", "corta")).andExpect(status().isBadRequest());
     }
-    @Test void registroPublicoNoPermiteCrearAdministradores() throws Exception {
-        mvc.perform(post("/api/auth/registro").with(csrf()).param("email", "cliente@example.com").param("password", "UnaClaveSegura123").param("rol", "ADMIN"))
-            .andExpect(status().isCreated()).andExpect(jsonPath("$.rol").value("USER"));
+    @MockBean CorreoRegistro correo;
+    @Autowired SucursalesService sedes;
+    @Autowired SucursalRepository sucursales;
+    @Autowired PresupuestosRepository presupuestos;
+
+    @Test void registroPublicoExigeCodigoDeLaSesionYNoPermiteCrearAdministradores() throws Exception {
+        String email = "cliente@example.com";
+        MockHttpSession sesion = new MockHttpSession();
+        mvc.perform(post("/api/auth/codigo").session(sesion).with(csrf()).param("email", email))
+                .andExpect(status().isNoContent());
+        ArgumentCaptor<String> codigo = ArgumentCaptor.forClass(String.class);
+        verify(correo).enviar(eq(email), codigo.capture());
+        assertTrue(codigo.getValue().matches("[0-9]{8}"));
+        assertNull(usuarios.findByEmail(email));
+        mvc.perform(post("/api/auth/codigo").session(sesion).with(csrf()).param("email", email))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(post("/api/auth/registro").with(csrf()).param("email", email)
+                .param("password", "UnaClaveSegura123").param("codigo", codigo.getValue()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/registro").session(sesion).with(csrf()).param("email", email)
+                .param("password", "UnaClaveSegura123").param("codigo", "invalido"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/auth/registro").session(sesion).with(csrf()).param("email", email)
+                .param("password", "UnaClaveSegura123").param("rol", "ADMIN").param("codigo", codigo.getValue()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.rol").value("USER"));
+        mvc.perform(post("/api/auth/registro").session(sesion).with(csrf()).param("email", email)
+                .param("password", "UnaClaveSegura123").param("codigo", codigo.getValue()))
+                .andExpect(status().isBadRequest());
         mvc.perform(get("/api/admin/operadores")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void migraSinDuplicarYSeparaPreciosPorSucursal() throws Exception {
+        String email = "prueba@example.com";
+        usuarios.save(new Usuario(email, "hash", "ADMIN"));
+        Precios viejo = new Precios(100);
+        viejo.setLocal(local);
+        viejo.setProducto(corte);
+        precios.saveAndFlush(viejo);
+        sedes.migrar();
+        sedes.migrar();
+        Sucursal principal = sucursales.findByLocal_IdAndPrincipalTrue(local.getId()).orElseThrow();
+        var admin = user(email).authorities(new SimpleGrantedAuthority("ADMIN"));
+        var operador = user(email).authorities(new SimpleGrantedAuthority("OPERADOR"));
+        mvc.perform(post("/api/admin/sucursales").with(operador).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/sucursales").with(admin).with(csrf()).param("localId", "" + local.getId())
+                .param("etiqueta", "Centro").param("direccion", "Otra 123").param("latitud", "-53").param("longitud", "-67"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.localId").value(local.getId()));
+        Sucursal centro = sucursales.findAll().stream().filter(s -> !s.isPrincipal()).findFirst().orElseThrow();
+        mvc.perform(post("/api/admin/precios").with(operador).with(csrf()).param("sucursalId", "" + centro.getId())
+                .param("productoId", "" + corte.getId()).param("precio", "200").param("fecha", LocalDate.now().toString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.sucursal.id").value(centro.getId()));
+        mvc.perform(get("/api/precios/ultimos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        for (Sucursal s : new Sucursal[]{principal, centro}) {
+            mvc.perform(post("/api/presupuestos").with(user(email)).with(csrf()).param("sucursalId", "" + s.getId())
+                    .param("productosId", "" + corte.getId()).param("cantidades","2"))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(s.isPrincipal() ? 200 : 400));
+        }
+        mvc.perform(delete("/api/admin/sucursales/" + centro.getId()).with(admin).with(csrf()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/precios")).andExpect(jsonPath("$.length()").value(1));
+        assertTrue(presupuestos.findAll().stream().anyMatch(p -> "Otra 123".equals(p.getLocalDireccion())));
     }
 }

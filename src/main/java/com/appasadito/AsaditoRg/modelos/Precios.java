@@ -19,6 +19,12 @@ public class Precios {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name="locales_id")
     private Locales local;
+    @ManyToOne
+    @JoinColumn(name = "sucursal_id")
+    private Sucursal sucursal;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Sucursal getSucursal() { return sucursal; }
+    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name="productos_id")

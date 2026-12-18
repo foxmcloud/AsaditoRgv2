@@ -8,6 +8,9 @@ import java.util.List;
 public class ProductoPrecioDTO {
 
     private String localNombre;
+    private Integer sucursalId;
+    public Integer getSucursalId() { return sucursalId; }
+    public void setSucursalId(Integer id) { this.sucursalId = id; }
     private List<ProductoPrecio> productos;
 
     // Constructor, getters y setters

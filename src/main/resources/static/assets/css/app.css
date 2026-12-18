@@ -1122,3 +1122,24 @@ dialog form .button {
     margin: 8px 0 0;
   }
 }
+
+.foto-corte {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  width: 88px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 9px;
+  margin: 3px 10px 3px 0;
+}
+span.foto-corte {
+  background: url("../img/cortes.png") no-repeat;
+  background-size: 200% 400%;
+}
+#mobile-cut-title .foto-corte { display: block; width: 152px; height: 76px; margin-bottom: 10px; }
+#confirmacion button { margin: 6px 12px 4px 0; }
+@media (max-width: 600px) {
+  .basket-row .foto-corte { display: block; width: 72px; height: 36px; }
+}
+thead th small { display: block; font-weight: 400; margin-top: 4px; }

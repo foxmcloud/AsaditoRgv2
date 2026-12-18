@@ -1,7 +1,6 @@
 package com.appasadito.AsaditoRg.controllers;
 import com.appasadito.AsaditoRg.modelos.Usuario;
 import com.appasadito.AsaditoRg.repositorios.ProductosRepository;
-import com.appasadito.AsaditoRg.repositorios.LocalesRepository;
 import com.appasadito.AsaditoRg.modelos.Productos;
 import com.appasadito.AsaditoRg.modelos.Locales;
 
@@ -31,7 +30,7 @@ public class PreciosController {
     @Autowired
     private PreciosRepository preciosrepository;
     @Autowired
-    private LocalesRepository localesrepository;
+    private com.appasadito.AsaditoRg.services.SucursalesService sucursales;
     @Autowired
     private ProductosRepository productosrepository;
     @Autowired
@@ -43,7 +42,7 @@ public class PreciosController {
 
     @GetMapping("/precios")
     public List<PreciosDTO> getPrecios(){
-        return preciosrepository.findAll().stream().filter(p -> p.isActivo() && p.getLocal().isActivo() && p.getProducto().isActivo()).map(precio -> new PreciosDTO(precio)).collect(Collectors.toList());
+        return preciosrepository.findAll().stream().filter(p -> p.isActivo() && (p.getSucursal() == null || p.getSucursal().isActiva()) && p.getLocal().isActivo() && p.getProducto().isActivo()).map(precio -> new PreciosDTO(precio)).collect(Collectors.toList());
     }
 
     @GetMapping("/precios/ultimos")
@@ -56,7 +55,7 @@ public class PreciosController {
     @PostMapping("/admin/precios")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public PreciosDTO agregar(@RequestParam int localId, @RequestParam int productoId,
+    public PreciosDTO agregar(@RequestParam(required=false) Integer localId, @RequestParam(required=false) Integer sucursalId, @RequestParam int productoId,
                              @RequestParam float precio, @RequestParam String fecha, Authentication authentication ) {
 
         java.time.LocalDate dia;
@@ -66,22 +65,22 @@ public class PreciosController {
         }
         if (!Float.isFinite(precio) || precio <= 0 || precio > 9999999999.99 || dia.isAfter(java.time.LocalDate.now()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El precio debe ser positivo y la fecha no puede ser futura");
-        Locales local = localesrepository.findById(localId)
-            .filter(Locales::isActivo)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Local inexistente o dado de baja"));
+        com.appasadito.AsaditoRg.modelos.Sucursal sucursal = sucursales.resolver(sucursalId, localId);
+        Locales local = sucursal.getLocal();
         Productos producto = productosrepository.findById(productoId)
             .filter(Productos::isActivo)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Corte inexistente o dado de baja"));
         Precios nuevo = new Precios(precio);
         nuevo.setFecha(dia);
         nuevo.setLocal(local);
+        nuevo.setSucursal(sucursal);
         nuevo.setProducto(producto);
 
         Precios guardado = preciosrepository.save(nuevo);
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName());
-        System.out.println(authentication.getName());
+
         movimientosService.registrar(usuario, "PRECIO_PUBLICADO", "Precios", guardado.getId(),
-                "Corte " + producto.getNombre() + ", local " + local.getNombre() );
+                "Corte " + producto.getNombre() + ", local " + sucursal.getNombre() );
 
 
 

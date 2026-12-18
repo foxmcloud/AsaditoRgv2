@@ -2,7 +2,7 @@
 export function ultimosPrecios(precios, productos, locales) {
   const grupos = new Map();
   for (const precio of precios) {
-    const local = locales.find((l) => l.id === precio.local?.id);
+    const local = locales.find((l) => l.id === (precio.sucursal?.id ?? precio.local?.id));
     const producto = productos.find((p) => p.id === precio.producto?.id);
     if (!local || !producto || !(Number(precio.precio) > 0)) continue;
     if (!grupos.has(local.id))

@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.*;
 
 @Service
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "asadito.avisos.presupuestos", havingValue = "true")
 public class CorreoPresupuesto {
     private static final Logger log = LoggerFactory.getLogger(CorreoPresupuesto.class);
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
